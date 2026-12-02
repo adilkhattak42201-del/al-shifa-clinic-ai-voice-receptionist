@@ -1,0 +1,72 @@
+{
+  "_readme": "Create these two tools in Vapi Dashboard → Tools → Create Tool → Function (or POST each object to https://api.vapi.ai/tool). Replace YOUR-N8N-DOMAIN and the secret. Then attach both tools to the assistant.",
+  "tools": [
+    {
+      "type": "function",
+      "async": false,
+      "function": {
+        "name": "check_availability",
+        "description": "Check if the doctor is free at a specific date and time. Call this before booking. Returns AVAILABLE, NOT_AVAILABLE (with alternative times), CLOSED, or INVALID.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "date": { "type": "string", "description": "Appointment date in YYYY-MM-DD format, Pakistan time." },
+            "time": { "type": "string", "description": "Appointment start time in 24-hour HH:mm format, e.g. 18:00 for 6 PM." }
+          },
+          "required": ["date", "time"]
+        }
+      },
+      "messages": [
+        { "type": "request-start", "content": "Ek second, main check karti hoon." },
+        { "type": "request-response-delayed", "content": "Bas thora sa intezaar, check ho raha hai.", "timingMilliseconds": 4000 },
+        { "type": "request-failed", "content": "Maazrat, system mein masla aa gaya. Clinic staff aap ko WhatsApp par confirm karega." }
+      ],
+      "server": {
+        "url": "https://YOUR-N8N-DOMAIN/webhook/vapi-clinic",
+        "timeoutSeconds": 20,
+        "headers": { "X-Clinic-Secret": "CHANGE-ME-LONG-RANDOM-STRING" }
+      }
+    },
+    {
+      "type": "function",
+      "async": false,
+      "function": {
+        "name": "book_appointment",
+        "description": "Book the appointment after the patient has confirmed the slot. Returns BOOKED with a reference code, NOT_BOOKED with alternatives, CLOSED, or INVALID.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "patient_name": { "type": "string", "description": "Patient's full name." },
+            "phone": { "type": "string", "description": "Phone or WhatsApp number, digits only, e.g. 03001234567." },
+            "reason": { "type": "string", "description": "Short reason for visit or symptoms, in English." },
+            "date": { "type": "string", "description": "YYYY-MM-DD, Pakistan time." },
+            "time": { "type": "string", "description": "24-hour HH:mm." },
+            "language": { "type": "string", "enum": ["ur", "en"], "description": "Language the patient mostly spoke." }
+          },
+          "required": ["patient_name", "phone", "reason", "date", "time"]
+        }
+      },
+      "messages": [
+        { "type": "request-start", "content": "Theek hai, main aap ka appointment book kar rahi hoon." },
+        { "type": "request-failed", "content": "Maazrat, booking mein masla aa gaya. Clinic staff aap ko WhatsApp par confirm karega." }
+      ],
+      "server": {
+        "url": "https://YOUR-N8N-DOMAIN/webhook/vapi-clinic",
+        "timeoutSeconds": 20,
+        "headers": { "X-Clinic-Secret": "CHANGE-ME-LONG-RANDOM-STRING" }
+      }
+    }
+  ],
+  "assistant_settings_reference": {
+    "name": "Ayesha – Clinic Receptionist",
+    "firstMessage": "السلام علیکم! [CLINIC NAME] میں خوش آمدید۔ میں عائشہ ہوں، ڈاکٹر صاحب کی receptionist۔ آپ کی کیا مدد کر سکتی ہوں؟",
+    "firstMessageMode": "assistant-speaks-first",
+    "model": { "provider": "openai", "model": "gpt-4o", "temperature": 0.4 },
+    "transcriber": { "provider": "azure", "language": "ur-PK", "_alt": "If English recognition suffers, try Gladia or Deepgram multilingual; test with real patients." },
+    "voice": { "provider": "azure", "voiceId": "ur-PK-UzmaNeural", "_alt": "Male: ur-PK-AsadNeural. Or an ElevenLabs multilingual voice — test Urdu pronunciation first." },
+    "silenceTimeoutSeconds": 30,
+    "maxDurationSeconds": 600,
+    "backgroundDenoisingEnabled": true,
+    "endCallPhrases": ["Allah Hafiz", "اللہ حافظ", "Goodbye"]
+  }
+}

@@ -1,0 +1,391 @@
+{
+  "name": "AI Clinic Voice Receptionist – Vapi Tools",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "vapi-clinic",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "723d02f5-19e3-484f-aba7-35b9cf8a4bc7",
+      "name": "Vapi Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "da07f58e-7bc8-410f-b774-1ee2ef75dfa7"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Vapi sends: { message: { type: \"tool-calls\", toolCallList: [{ id, function: { name, arguments } }], call: {...} } }\nconst body = $input.first().json.body || {};\nconst msg = body.message || {};\nconst call = (msg.toolCallList || msg.toolCalls || [])[0] || {};\nconst fn = call.function || {};\nlet args = fn.arguments ?? call.arguments ?? {};\nif (typeof args === 'string') {\n  try { args = JSON.parse(args); } catch (e) { args = {}; }\n}\n\nreturn [{\n  json: {\n    toolCallId: call.id || 'unknown',\n    tool: fn.name || call.name || 'unknown',\n    args,\n    vapiCallId: (msg.call && msg.call.id) || '',\n  },\n}];\n"
+      },
+      "id": "43934dee-ab7b-46b2-9f38-a84d5005a830",
+      "name": "Parse Tool Call",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ---- Clinic rules (edit here) ----\nconst CFG = {\n  openHour: 16,        // 4:00 PM PKT\n  closeHour: 21,       // 9:00 PM PKT\n  slotMinutes: 20,     // appointment length\n  closedWeekdays: [0], // 0 = Sunday\n  offset: '+05:00',    // PKT (no daylight saving)\n  minLeadMinutes: 30,  // can't book less than 30 min ahead\n  maxDaysAhead: 30,\n};\n\nconst { tool, args } = $json;\nconst out = { ...$json, valid: false, reply: '' };\nconst fail = (reply) => { out.reply = reply; return [{ json: out }]; };\n\nif (!['check_availability', 'book_appointment'].includes(tool)) {\n  return fail(`ERROR: Unknown tool \"${tool}\".`);\n}\n\nconst date = String(args.date || '').trim();\nconst time = String(args.time || '').trim();\nif (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || !/^\\d{1,2}:\\d{2}$/.test(time)) {\n  return fail('INVALID: Date or time missing or in the wrong format. Ask the patient again for the day and time, then send date as YYYY-MM-DD and time as 24-hour HH:mm.');\n}\n\nconst [hh, mm] = time.split(':').map(Number);\nconst hhmm = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;\nconst start = new Date(`${date}T${hhmm}:00${CFG.offset}`);\nif (isNaN(start.getTime())) return fail('INVALID: That date does not exist. Ask the patient for another date.');\n\nconst weekday = new Date(`${date}T12:00:00${CFG.offset}`).getUTCDay();\nif (CFG.closedWeekdays.includes(weekday)) {\n  return fail('CLOSED: The clinic is closed on Sundays. Open Monday to Saturday, 4 PM to 9 PM. Ask for another day.');\n}\n\nconst mins = hh * 60 + mm;\nif (mins < CFG.openHour * 60 || mins + CFG.slotMinutes > CFG.closeHour * 60) {\n  return fail('CLOSED: That time is outside clinic hours. The doctor sees patients from 4 PM to 9 PM, last appointment 8:40 PM. Ask for a time in that window.');\n}\n\nconst now = Date.now();\nif (start.getTime() < now + CFG.minLeadMinutes * 60000) {\n  return fail('INVALID: That time has already passed or is too soon. Ask for a later time or another day.');\n}\nif (start.getTime() > now + CFG.maxDaysAhead * 86400000) {\n  return fail(`INVALID: Bookings open only ${CFG.maxDaysAhead} days ahead. Ask for an earlier date.`);\n}\n\nif (tool === 'book_appointment') {\n  const name = String(args.patient_name || '').trim();\n  let phone = String(args.phone || '').replace(/[^\\d+]/g, '');\n  if (/^03\\d{9}$/.test(phone)) phone = '+92' + phone.slice(1);      // 03001234567 -> +923001234567\n  else if (/^923\\d{9}$/.test(phone)) phone = '+' + phone;           // 923001234567 -> +923001234567\n  if (name.length < 2) return fail('INVALID: Patient name missing. Ask for the full name.');\n  if (phone.replace(/\\D/g, '').length < 10) return fail('INVALID: Phone number looks incomplete. Ask the patient to repeat it slowly.');\n  out.patientName = name;\n  out.phone = phone;\n  out.reason = String(args.reason || 'Not specified').trim();\n  out.language = String(args.language || 'en').trim();\n  out.refCode = 'CL-' + String(Date.now()).slice(-5);\n}\n\nout.date = date;\nout.time = hhmm;\nout.start = start.toISOString();\nout.end = new Date(start.getTime() + CFG.slotMinutes * 60000).toISOString();\nout.dayStart = new Date(`${date}T${String(CFG.openHour).padStart(2, '0')}:00:00${CFG.offset}`).toISOString();\nout.dayEnd = new Date(`${date}T${String(CFG.closeHour).padStart(2, '0')}:00:00${CFG.offset}`).toISOString();\nout.slotMinutes = CFG.slotMinutes;\nout.valid = true;\nreturn [{ json: out }];\n"
+      },
+      "id": "55056a4b-6db0-4e7b-b35c-1dde408e7248",
+      "name": "Validate Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "98698def-4690-4e57-8b46-5c3641c0247c",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "70fe7376-7665-4dc1-af52-5246c1ca73ec",
+      "name": "Is Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "primary",
+          "mode": "list",
+          "cachedResultName": "primary"
+        },
+        "returnAll": true,
+        "options": {
+          "timeMin": "={{ $json.dayStart }}",
+          "timeMax": "={{ $json.dayEnd }}",
+          "singleEvents": true,
+          "timeZone": "Asia/Karachi"
+        }
+      },
+      "id": "33555693-64ae-4274-8b83-2f58e858016b",
+      "name": "Get Day Events",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.2,
+      "position": [
+        880,
+        200
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Runs once with all events for the requested day (may be zero events).\nconst v = $('Validate Request').first().json;\nconst TZ = 'Asia/Karachi';\nconst OFF = '+05:00';\nconst fmtTime = (d) => d.toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' });\nconst fmtDate = (d) => d.toLocaleDateString('en-US', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' });\n\nconst busy = $input.all()\n  .map((i) => i.json)\n  .filter((e) => e && e.start && e.status !== 'cancelled' && e.transparency !== 'transparent')\n  .map((e) => e.start.dateTime\n    ? [new Date(e.start.dateTime), new Date(e.end.dateTime)]\n    : [new Date(`${e.start.date}T00:00:00${OFF}`), new Date(`${e.end.date}T00:00:00${OFF}`)]); // all-day = blocked\n\nconst overlaps = (s, e) => busy.some(([bs, be]) => s < be && e > bs);\n\nconst reqStart = new Date(v.start);\nconst reqEnd = new Date(v.end);\nconst isFree = !overlaps(reqStart, reqEnd);\n\n// Nearest free slots on the same day (20-minute grid)\nconst step = v.slotMinutes * 60000;\nconst earliest = Date.now() + 30 * 60000;\nconst free = [];\nfor (let t = new Date(v.dayStart).getTime(); t + step <= new Date(v.dayEnd).getTime(); t += step) {\n  const s = new Date(t);\n  const e = new Date(t + step);\n  if (t >= earliest && !overlaps(s, e) && t !== reqStart.getTime()) free.push(s);\n}\nfree.sort((a, b) => Math.abs(a - reqStart) - Math.abs(b - reqStart));\nconst alternatives = free.slice(0, 3).sort((a, b) => a - b).map(fmtTime);\n\nconst dateLabel = fmtDate(reqStart);\nconst timeLabel = fmtTime(reqStart);\nconst altText = alternatives.length\n  ? `Nearest free times that day: ${alternatives.join(', ')}.`\n  : 'No other free times that day. Offer another day.';\n\nlet reply;\nif (v.tool === 'check_availability') {\n  reply = isFree\n    ? `AVAILABLE: ${dateLabel} at ${timeLabel} is free. Confirm with the patient, then call book_appointment.`\n    : `NOT_AVAILABLE: ${dateLabel} at ${timeLabel} is already booked. ${altText}`;\n} else {\n  reply = isFree\n    ? '' // filled after the event is created\n    : `NOT_BOOKED: ${dateLabel} at ${timeLabel} was just taken. ${altText} Ask which one the patient prefers.`;\n}\n\nreturn [{ json: { ...v, isFree, alternatives, dateLabel, timeLabel, reply } }];\n"
+      },
+      "id": "5a555a0e-d380-4078-96f5-1ad250914907",
+      "name": "Compute Free Slots",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "03c40cfd-2348-4e71-a91b-efd6e0e45f06",
+              "leftValue": "={{ $json.tool === 'book_appointment' && $json.isFree }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b9b15c95-c1d1-4f16-8491-12e2d57add86",
+      "name": "Book Now?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "primary",
+          "mode": "list",
+          "cachedResultName": "primary"
+        },
+        "start": "={{ $json.start }}",
+        "end": "={{ $json.end }}",
+        "additionalFields": {
+          "summary": "=🩺 {{ $json.patientName }} ({{ $json.refCode }})",
+          "description": "=Patient: {{ $json.patientName }}\nPhone/WhatsApp: {{ $json.phone }}\nReason: {{ $json.reason }}\nLanguage: {{ $json.language }}\nRef: {{ $json.refCode }}\nBooked by: AI Voice Receptionist (Vapi call {{ $json.vapiCallId }})",
+          "color": "7"
+        }
+      },
+      "id": "64ec30d2-bfcf-4d6e-926e-aca5715c79fd",
+      "name": "Create Appointment",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.2,
+      "position": [
+        1540,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "PASTE_YOUR_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Appointments",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Booked At": "={{ $now.setZone('Asia/Karachi').toFormat('yyyy-LL-dd HH:mm') }}",
+            "Ref": "={{ $('Compute Free Slots').first().json.refCode }}",
+            "Patient Name": "={{ $('Compute Free Slots').first().json.patientName }}",
+            "Phone": "={{ $('Compute Free Slots').first().json.phone }}",
+            "Reason": "={{ $('Compute Free Slots').first().json.reason }}",
+            "Date": "={{ $('Compute Free Slots').first().json.date }}",
+            "Time": "={{ $('Compute Free Slots').first().json.time }}",
+            "Language": "={{ $('Compute Free Slots').first().json.language }}",
+            "Calendar Event ID": "={{ $json.id }}",
+            "Vapi Call ID": "={{ $('Compute Free Slots').first().json.vapiCallId }}"
+          },
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "9cba01cf-1dba-40c9-b87e-20bd115cf9e0",
+      "name": "Log to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1760,
+        100
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c578c614-f634-4dfe-b584-ac67d4474cba",
+              "name": "reply",
+              "type": "string",
+              "value": "=BOOKED: Appointment confirmed for {{ $('Compute Free Slots').first().json.patientName }} on {{ $('Compute Free Slots').first().json.dateLabel }} at {{ $('Compute Free Slots').first().json.timeLabel }}. Reference code {{ $('Compute Free Slots').first().json.refCode }}. Read this back to the patient and ask them to arrive 10 minutes early."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2011c2d5-e959-42bd-b85f-ce75444bae68",
+      "name": "Booking Confirmed",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1980,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"results\": [ { \"toolCallId\": $('Parse Tool Call').first().json.toolCallId, \"result\": $json.reply } ] } }}",
+        "options": {}
+      },
+      "id": "383c734f-3ee6-4c0f-a5cb-6aa40b917137",
+      "name": "Respond to Vapi",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2200,
+        320
+      ]
+    }
+  ],
+  "connections": {
+    "Vapi Webhook": {
+      "main": [
+        [
+          {
+            "node": "Parse Tool Call",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Tool Call": {
+      "main": [
+        [
+          {
+            "node": "Validate Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Request": {
+      "main": [
+        [
+          {
+            "node": "Is Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Valid?": {
+      "main": [
+        [
+          {
+            "node": "Get Day Events",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Vapi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Day Events": {
+      "main": [
+        [
+          {
+            "node": "Compute Free Slots",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compute Free Slots": {
+      "main": [
+        [
+          {
+            "node": "Book Now?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Book Now?": {
+      "main": [
+        [
+          {
+            "node": "Create Appointment",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Vapi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Appointment": {
+      "main": [
+        [
+          {
+            "node": "Log to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log to Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Booking Confirmed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Booking Confirmed": {
+      "main": [
+        [
+          {
+            "node": "Respond to Vapi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Karachi"
+  },
+  "pinData": {}
+}

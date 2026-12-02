@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Clinic Voice Receptionist – Test Page</title>
+<style>
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:#f4f7f6; color:#1d2b2a; }
+  .demo { max-width:640px; margin:80px auto; padding:0 24px; }
+  .demo h1 { font-size:28px; margin:0 0 8px; }
+  .demo p { color:#4b5d5b; line-height:1.6; }
+
+  /* ===== Widget (copy everything from here to the end into your site) ===== */
+  #cv-root { --cv-brand:#0f766e; --cv-brand-2:#14b8a6; position:fixed; right:24px; bottom:24px; z-index:99999; font-family:inherit; }
+  #cv-panel { position:absolute; right:0; bottom:84px; width:320px; max-height:380px; background:#fff; border-radius:18px;
+    box-shadow:0 18px 50px rgba(0,0,0,.18); display:none; flex-direction:column; overflow:hidden; }
+  #cv-panel.open { display:flex; }
+  #cv-head { background:linear-gradient(135deg,var(--cv-brand),var(--cv-brand-2)); color:#fff; padding:14px 16px; }
+  #cv-head b { display:block; font-size:15px; }
+  #cv-status { font-size:12px; opacity:.9; }
+  #cv-log { padding:12px 14px; overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:8px; font-size:14px; min-height:120px; }
+  .cv-msg { max-width:85%; padding:8px 11px; border-radius:12px; line-height:1.45; unicode-bidi:plaintext; }
+  .cv-ai { background:#eef7f6; align-self:flex-start; border-bottom-left-radius:4px; }
+  .cv-user { background:var(--cv-brand); color:#fff; align-self:flex-end; border-bottom-right-radius:4px; }
+  #cv-note { font-size:11px; color:#7a8a88; padding:8px 14px 12px; border-top:1px solid #eef1f0; }
+  #cv-btn { width:68px; height:68px; border-radius:50%; border:0; cursor:pointer; color:#fff;
+    background:linear-gradient(135deg,var(--cv-brand),var(--cv-brand-2)); box-shadow:0 10px 28px rgba(15,118,110,.45);
+    display:grid; place-items:center; position:relative; transition:transform .15s; }
+  #cv-btn:hover { transform:scale(1.06); }
+  #cv-btn svg { width:30px; height:30px; }
+  #cv-btn.live { background:linear-gradient(135deg,#dc2626,#f97316); box-shadow:0 10px 28px rgba(220,38,38,.45); }
+  #cv-ring { position:absolute; inset:-6px; border-radius:50%; border:3px solid var(--cv-brand-2); opacity:0; pointer-events:none; transition:transform .08s, opacity .2s; }
+  #cv-btn.live #cv-ring { opacity:.6; border-color:#f97316; }
+  #cv-label { position:absolute; right:80px; bottom:20px; background:#fff; padding:8px 12px; border-radius:999px; white-space:nowrap;
+    font-size:13px; box-shadow:0 6px 18px rgba(0,0,0,.12); }
+  #cv-root.active #cv-label { display:none; }
+  @media (max-width:420px){ #cv-panel{ width:calc(100vw - 32px); right:-8px; } #cv-label{ display:none; } }
+</style>
+</head>
+<body>
+
+<div class="demo">
+  <h1>Dr. [Name] Clinic</h1>
+  <p>Test page. Click the green mic button at the bottom-right corner and say, for example,
+  <em>"Mujhe appointment chahiye"</em> or <em>"I'd like to book an appointment."</em></p>
+  <p>Your browser will ask for microphone permission. This page must be served over <b>https://</b> or opened from <b>localhost</b>.</p>
+</div>
+
+<!-- ===== Clinic Voice Widget ===== -->
+<div id="cv-root">
+  <div id="cv-panel" aria-live="polite">
+    <div id="cv-head"><b>Ayesha · Clinic Receptionist</b><span id="cv-status">Ready</span></div>
+    <div id="cv-log"></div>
+    <div id="cv-note">AI receptionist for bookings only — not medical advice. Emergency? Call 1122.</div>
+  </div>
+  <span id="cv-label">🎙️ Book appointment · اپائنٹمنٹ</span>
+  <button id="cv-btn" aria-label="Talk to clinic receptionist">
+    <span id="cv-ring"></span>
+    <svg id="cv-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/>
+    </svg>
+  </button>
+</div>
+
+<script type="module">
+  import Vapi from "https://esm.sh/@vapi-ai/web";
+
+  // ==== CONFIGURE ====
+  const VAPI_PUBLIC_KEY = "YOUR_VAPI_PUBLIC_KEY";   // Vapi Dashboard → API Keys → Public key (safe for browsers)
+  const ASSISTANT_ID    = "YOUR_ASSISTANT_ID";      // Vapi Dashboard → Assistants → copy ID
+
+  const vapi = new Vapi(VAPI_PUBLIC_KEY);
+  const $ = (id) => document.getElementById(id);
+  const root = $("cv-root"), btn = $("cv-btn"), panel = $("cv-panel"), log = $("cv-log"), statusEl = $("cv-status"), ring = $("cv-ring");
+  const MIC = $("cv-icon").innerHTML;
+  const STOP = '<rect x="6" y="6" width="12" height="12" rx="2"/>';
+  let live = false, connecting = false;
+
+  const setStatus = (t) => (statusEl.textContent = t);
+  const add = (role, text) => {
+    const el = document.createElement("div");
+    el.className = "cv-msg " + (role === "user" ? "cv-user" : "cv-ai");
+    el.textContent = text;
+    log.appendChild(el);
+    log.scrollTop = log.scrollHeight;
+  };
+  const setLive = (on) => {
+    live = on;
+    btn.classList.toggle("live", on);
+    root.classList.toggle("active", on);
+    $("cv-icon").innerHTML = on ? STOP : MIC;
+    btn.setAttribute("aria-label", on ? "End call" : "Talk to clinic receptionist");
+  };
+
+  btn.addEventListener("click", async () => {
+    if (connecting) return;
+    if (live) { vapi.stop(); return; }
+    panel.classList.add("open");
+    log.innerHTML = "";
+    connecting = true;
+    setStatus("Connecting… · رابطہ ہو رہا ہے");
+    try {
+      await vapi.start(ASSISTANT_ID);
+    } catch (e) {
+      connecting = false;
+      setStatus("Couldn't connect. Check mic permission.");
+      console.error(e);
+    }
+  });
+
+  vapi.on("call-start", () => { connecting = false; setLive(true); setStatus("Listening · بات کریں"); });
+  vapi.on("call-end",   () => { connecting = false; setLive(false); setStatus("Call ended · شکریہ"); ring.style.transform = "scale(1)"; });
+  vapi.on("speech-start", () => setStatus("Ayesha is speaking…"));
+  vapi.on("speech-end",   () => setStatus("Listening · بات کریں"));
+  vapi.on("volume-level", (v) => { ring.style.transform = `scale(${1 + Math.min(v, 1) * 0.35})`; });
+  vapi.on("message", (m) => {
+    if (m.type === "transcript" && m.transcriptType === "final") add(m.role, m.transcript);
+  });
+  vapi.on("error", (e) => { console.error("Vapi error", e); setStatus("Connection problem. Try again."); setLive(false); connecting = false; });
+</script>
+</body>
+</html>

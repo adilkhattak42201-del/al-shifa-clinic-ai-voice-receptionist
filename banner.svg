@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" role="img" aria-label="Al-Shifa Clinic — Ayesha, AI voice receptionist in natural Pakistani Urdu, built with Vapi and n8n">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#05080F"/><stop offset="1" stop-color="#04140F"/></linearGradient>
+  <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#14B8A6"/><stop offset="1" stop-color="#0EA5E9"/></linearGradient>
+  <radialGradient id="glowA" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#14B8A6" stop-opacity="0.22"/><stop offset="1" stop-color="#14B8A6" stop-opacity="0"/></radialGradient>
+  <radialGradient id="glowB" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#0EA5E9" stop-opacity="0.14"/><stop offset="1" stop-color="#0EA5E9" stop-opacity="0"/></radialGradient>
+  <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#FFFFFF" stroke-opacity="0.03" stroke-width="1"/></pattern>
+</defs>
+<rect width="1200" height="300" rx="18" fill="url(#bg)"/>
+<rect width="1200" height="300" rx="18" fill="url(#grid)"/>
+<circle cx="1040" cy="70" r="230" fill="url(#glowA)"/>
+<circle cx="150" cy="310" r="210" fill="url(#glowB)"/>
+<g opacity="0.05" fill="#14B8A6">
+<rect x="86" y="230" width="46" height="150" rx="6"/>
+<rect x="60" y="284" width="98" height="46" rx="6"/>
+</g>
+<rect x="60" y="40" width="110" height="3" rx="1.5" fill="url(#accent)"/>
+<text x="60" y="70" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" letter-spacing="2.4" fill="#14B8A6">AI VOICE RECEPTIONIST</text>
+<text x="60" y="126" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="46" font-weight="700" fill="#FFFFFF">Al-Shifa Clinic</text>
+<text x="60" y="166" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="17" fill="#94A3B8">Ayesha — AI voice receptionist in natural Pakistani Urdu</text>
+<rect x="60" y="198" width="56" height="32" rx="16" fill="#14B8A6" fill-opacity="0.10" stroke="#14B8A6" stroke-opacity="0.45"/><text x="88.0" y="219" text-anchor="middle" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13.5" fill="#14B8A6">Vapi</text><rect x="126" y="198" width="48" height="32" rx="16" fill="#14B8A6" fill-opacity="0.10" stroke="#14B8A6" stroke-opacity="0.45"/><text x="150.0" y="219" text-anchor="middle" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13.5" fill="#14B8A6">n8n</text><rect x="184" y="198" width="137" height="32" rx="16" fill="#14B8A6" fill-opacity="0.10" stroke="#14B8A6" stroke-opacity="0.45"/><text x="252.5" y="219" text-anchor="middle" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13.5" fill="#14B8A6">Google Calendar</text><rect x="331" y="198" width="122" height="32" rx="16" fill="#14B8A6" fill-opacity="0.10" stroke="#14B8A6" stroke-opacity="0.45"/><text x="392.0" y="219" text-anchor="middle" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13.5" fill="#14B8A6">Google Sheets</text>
+<rect x="788" y="36" width="352" height="214" rx="16" fill="#0A101C" fill-opacity="0.72" stroke="#14B8A6" stroke-opacity="0.22"/>
+<rect x="788" y="58" width="3" height="46" rx="1.5" fill="url(#accent)"/>
+<text x="816" y="70" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="10" letter-spacing="2" fill="#64748B">PROJECT</text>
+<text x="1114" y="76" text-anchor="end" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#14B8A6">AL-SHIFA</text>
+<line x1="816" y1="88" x2="1114" y2="88" stroke="#14B8A6" stroke-opacity="0.18"/>
+<text x="816" y="118" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="10" letter-spacing="1.6" fill="#64748B">Vapi + n8n</text><text x="816" y="137" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#E6EDF3">STACK</text><text x="816" y="158" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="10" letter-spacing="1.6" fill="#64748B">Healthcare</text><text x="816" y="177" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#E6EDF3">DOMAIN</text><text x="816" y="198" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="10" letter-spacing="1.6" fill="#64748B">Voice AI</text><text x="816" y="217" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#E6EDF3">TYPE</text>
+<rect x="816" y="232" width="86" height="3" rx="1.5" fill="url(#accent)"/>
+<text x="60" y="274" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="10.5" letter-spacing="0.6" fill="#5B6B7F">Al-Shifa Clinic · Dr. Tariq Mahmood</text>
+<text x="1140" y="274" text-anchor="end" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="10.5" letter-spacing="0.6" fill="#5B6B7F">Built with Vapi + n8n</text>
+</svg>
