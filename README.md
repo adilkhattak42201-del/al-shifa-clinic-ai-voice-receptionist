@@ -8,6 +8,19 @@ A production-style **n8n + Vapi** automation that gives **Al-Shifa Clinic** a 24
 
 Ayesha never invents availability. A deterministic n8n backend reads real calendar data, validates clinic rules, and only then creates an appointment.
 
+## Demo Video
+
+<p align="center">
+  <a href="images/al-shifa-voice-demo.mp4">
+    <img src="images/vapi-dashboard.png" width="85%" alt="Watch the Al-Shifa voice receptionist demo" />
+  </a>
+</p>
+
+<p align="center">
+  <a href="images/al-shifa-voice-demo.mp4"><b>&#9654; Watch the full demo video</b></a>
+  &nbsp;&middot;&nbsp; 4 min 18 sec &nbsp;&middot;&nbsp; Urdu voice call, appointment booking into Google Calendar &amp; Sheets
+</p>
+
 ---
 
 ## Overview
